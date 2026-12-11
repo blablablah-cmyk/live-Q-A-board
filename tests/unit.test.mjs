@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   CODE_LENGTH,
   generateCode,
+  hostCodesMatch,
   normalizeCode,
   timingSafeEqualStrings,
 } from "../lib/codes.ts";
@@ -53,4 +54,13 @@ test("timingSafeEqualStrings compares exactly", () => {
   assert.equal(timingSafeEqualStrings("teach-42", "teach-42 "), false);
   assert.equal(timingSafeEqualStrings("", ""), true);
   assert.equal(timingSafeEqualStrings("a", "ab"), false);
+});
+
+test("hostCodesMatch ignores case and surrounding whitespace", () => {
+  assert.equal(hostCodesMatch("6EB76E86", "6EB76E86"), true);
+  assert.equal(hostCodesMatch("6eb76e86", "6EB76E86"), true);
+  assert.equal(hostCodesMatch("  6Eb76E86  ", "6EB76E86"), true);
+  assert.equal(hostCodesMatch("6eb76e87", "6EB76E86"), false);
+  assert.equal(hostCodesMatch("", "6EB76E86"), false);
+  assert.equal(hostCodesMatch("6EB76E8", "6EB76E86"), false);
 });

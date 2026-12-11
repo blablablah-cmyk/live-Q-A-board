@@ -32,3 +32,14 @@ export function timingSafeEqualStrings(a: string, b: string): boolean {
   if (left.length !== right.length) return false;
   return timingSafeEqual(left, right);
 }
+
+/**
+ * Host passcodes are matched case-insensitively with surrounding whitespace
+ * ignored, so `6eb76e86`, `6EB76E86`, and ` 6EB76E86 ` all work.
+ */
+export function hostCodesMatch(input: string, expected: string): boolean {
+  return timingSafeEqualStrings(
+    input.trim().toLowerCase(),
+    expected.trim().toLowerCase(),
+  );
+}

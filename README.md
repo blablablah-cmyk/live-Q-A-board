@@ -24,8 +24,12 @@ exact code, and there is no public list of rooms — the code is the entry point
 Direct links (`/rooms/ABC123`) keep working, so sharing the URL is fine.
 
 **Creating.** The create form is collapsed under "Teacher: create a room" and
-requires `HOST_CODE`. In production, creation is disabled until `HOST_CODE` is
-set; in development it is open so a fresh clone runs without extra setup.
+requires `HOST_CODE` — a teacher passcode, not the room code. The room code is
+generated when the room is created. The passcode is matched case-insensitively
+and ignores surrounding whitespace. In production, creation is disabled until
+`HOST_CODE` is set; in development it is open so a fresh clone runs without
+extra setup. Changing `HOST_CODE` on Vercel requires a new deployment before it
+takes effect.
 
 **Voting.** The first vote mints a random, `httpOnly` session cookie. The
 database stores one row per `(question, voter token)` in `votes`, so the
@@ -61,7 +65,8 @@ working.
      `/rest/v1/`, since the client adds that path itself.
    - `SUPABASE_SECRET_KEY` — server-only secret key. Never prefix it with
      `NEXT_PUBLIC_`.
-   - `HOST_CODE` — the passcode you type to create rooms.
+   - `HOST_CODE` — the teacher passcode you type to create rooms. It is not the
+     room code; rooms get their own six-character code when created.
 
 4. Run the app:
 

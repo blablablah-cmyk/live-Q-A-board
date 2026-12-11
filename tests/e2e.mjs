@@ -168,9 +168,16 @@ async function main() {
     await page.fill("#room-title", ROOM_TITLE);
     await page.fill("#host-code", "definitely-wrong");
     await page.getByRole("button", { name: "Create room" }).click();
-    await page.getByRole("alert").filter({ hasText: "not correct" }).waitFor();
+    await page
+      .getByRole("alert")
+      .filter({ hasText: "not correct" })
+      .waitFor();
+    assert.equal(await page.inputValue("#room-title"), ROOM_TITLE);
+    assert.equal(await page.inputValue("#host-code"), "definitely-wrong");
+    log("a failed attempt keeps the title and passcode");
 
-    await page.fill("#host-code", HOST_CODE);
+    // The passcode is case-insensitive; hex codes get typed lowercase a lot.
+    await page.fill("#host-code", HOST_CODE.toLowerCase());
     await Promise.all([
       page.waitForURL(/\/rooms\/[A-Z0-9]{6}$/),
       page.getByRole("button", { name: "Create room" }).click(),

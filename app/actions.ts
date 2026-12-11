@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { normalizeCode, timingSafeEqualStrings } from "@/lib/codes";
+import { hostCodesMatch, normalizeCode } from "@/lib/codes";
 import {
   addVote,
   getRoomByCode,
@@ -55,8 +55,11 @@ export async function createRoom(
   const expected = process.env.HOST_CODE;
 
   if (expected) {
-    if (!timingSafeEqualStrings(hostCode, expected)) {
-      return { error: "That host code is not correct.", title };
+    if (!hostCodesMatch(hostCode, expected)) {
+      return {
+        error: "That teacher passcode is not correct. It is not the room code.",
+        title,
+      };
     }
   } else if (process.env.NODE_ENV === "production") {
     return {
