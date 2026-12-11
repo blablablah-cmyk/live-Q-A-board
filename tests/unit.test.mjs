@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CODE_LENGTH, generateCode, normalizeCode } from "../lib/codes.ts";
+
+test("normalizeCode accepts what people type", () => {
+  assert.equal(normalizeCode("abc123"), "ABC123");
+  assert.equal(normalizeCode("  abc-123  "), "ABC123");
+  assert.equal(normalizeCode("a1-b2-c3"), "A1B2C3");
+  assert.equal(normalizeCode("ABC 123"), "ABC123");
+});
+
+test("normalizeCode keeps legacy hex codes usable", () => {
+  assert.equal(normalizeCode("0f1e2d"), "0F1E2D");
+  assert.equal(normalizeCode("deadbe"), "DEADBE");
+});
+
+test("normalizeCode rejects anything that is not six characters", () => {
+  assert.equal(normalizeCode(""), null);
+  assert.equal(normalizeCode("   "), null);
+  assert.equal(normalizeCode("abc12"), null);
+  assert.equal(normalizeCode("abc1234"), null);
+  assert.equal(normalizeCode("---"), null);
+});
+
+test("generateCode only uses the safe alphabet", () => {
+  for (let i = 0; i < 1000; i++) {
+    const code = generateCode();
+    assert.equal(code.length, CODE_LENGTH);
+    assert.match(code, /^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$/);
+  }
+});
+
+test("generateCode avoids look-alike characters", () => {
+  for (let i = 0; i < 500; i++) {
+    assert.doesNotMatch(generateCode(), /[01ILOU]/);
+  }
+});
+
+test("generateCode rarely collides", () => {
+  const seen = new Set();
+  for (let i = 0; i < 2000; i++) seen.add(generateCode());
+  assert.ok(seen.size > 1950, `expected mostly unique codes, got ${seen.size}`);
+});
