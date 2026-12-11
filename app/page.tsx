@@ -19,7 +19,7 @@ export default function Home() {
 
       <details className="mt-12 rounded-xl border border-black/10 p-4 dark:border-white/15">
         <summary className="cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">
-          Teacher: create a room
+          Create a room
         </summary>
         <CreateRoomForm />
       </details>

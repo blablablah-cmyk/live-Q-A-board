@@ -4,7 +4,7 @@ A Sildo-style live Q&A board: students join a room with a short code, ask
 questions anonymously, and upvote the ones they want answered. Built with the
 Next.js App Router, Supabase, and Server Actions.
 
-- `app/page.tsx` — join a room by code, plus a host-only create form
+- `app/page.tsx` — join a room by code, plus a collapsed create form
 - `components/join-form.tsx`, `components/create-room-form.tsx` — inline
   errors via `useActionState`
 - `app/rooms/[code]/page.tsx` — dynamic room route and vote buttons
@@ -23,13 +23,9 @@ characters (`0/O/1/I/L/U`). The home page accepts `abc-123`, `ABC 123`, or the
 exact code, and there is no public list of rooms — the code is the entry point.
 Direct links (`/rooms/ABC123`) keep working, so sharing the URL is fine.
 
-**Creating.** The create form is collapsed under "Teacher: create a room" and
-requires `HOST_CODE` — a teacher passcode, not the room code. The room code is
-generated when the room is created. The passcode is matched case-insensitively
-and ignores surrounding whitespace. In production, creation is disabled until
-`HOST_CODE` is set; in development it is open so a fresh clone runs without
-extra setup. Changing `HOST_CODE` on Vercel requires a new deployment before it
-takes effect.
+**Creating.** The create form is collapsed under "Create a room" and needs only
+a title — anyone who can open the page can start a room and share its code.
+A six-character code is generated on creation.
 
 **Voting.** The first vote mints a random, `httpOnly` session cookie. The
 database stores one row per `(question, voter token)` in `votes`, so the
@@ -65,8 +61,6 @@ working.
      `/rest/v1/`, since the client adds that path itself.
    - `SUPABASE_SECRET_KEY` — server-only secret key. Never prefix it with
      `NEXT_PUBLIC_`.
-   - `HOST_CODE` — the teacher passcode you type to create rooms. It is not the
-     room code; rooms get their own six-character code when created.
 
 4. Run the app:
 
@@ -92,15 +86,15 @@ npm run test:e2e
 
 `test:e2e` reads `.env.local`, uses the Chromium that Playwright already
 downloaded (or set `CHROMIUM_PATH`), and deletes the rooms it creates. It
-covers joining, the host-code gate, question posting, add/remove votes across
-two sessions, polling, legacy hex rooms, cookie flags, and counter/vote-row
+covers joining, room creation, question posting, add/remove votes across two
+sessions, polling, legacy hex rooms, cookie flags, and counter/vote-row
 consistency.
 
 ## Deploying to Vercel
 
-Import the repository, then add `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and
-`HOST_CODE` under Project Settings → Environment Variables (Production, and
-Preview if you use preview deployments). No other configuration is needed.
+Import the repository, then add `SUPABASE_URL` and `SUPABASE_SECRET_KEY` under
+Project Settings → Environment Variables (Production, and Preview if you use
+preview deployments). No other configuration is needed.
 
 If the project has Deployment Protection set to protect all deployments,
 students will have to log in to Vercel. Set it to standard protection (or off

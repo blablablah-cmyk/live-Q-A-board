@@ -17,7 +17,6 @@ const BASE = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100").replace(
   /\/$/,
   "",
 );
-const HOST_CODE = process.env.HOST_CODE;
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY;
 
@@ -128,9 +127,6 @@ async function main() {
       "Set SUPABASE_URL and SUPABASE_SECRET_KEY (run with --env-file=.env.local).",
     );
   }
-  if (!HOST_CODE) {
-    throw new Error("Set HOST_CODE before running the E2E suite.");
-  }
 
   const browser = await chromium.launch({
     executablePath: findChromium(),
@@ -163,21 +159,9 @@ async function main() {
     await joinError.waitFor();
     log("unknown code shows an inline error");
 
-    // ---- create: wrong host code, then correct ----
-    await page.getByText("Teacher: create a room").click();
+    // ---- create: anyone can open a room, no passcode ----
+    await page.getByText("Create a room", { exact: true }).click();
     await page.fill("#room-title", ROOM_TITLE);
-    await page.fill("#host-code", "definitely-wrong");
-    await page.getByRole("button", { name: "Create room" }).click();
-    await page
-      .getByRole("alert")
-      .filter({ hasText: "not correct" })
-      .waitFor();
-    assert.equal(await page.inputValue("#room-title"), ROOM_TITLE);
-    assert.equal(await page.inputValue("#host-code"), "definitely-wrong");
-    log("a failed attempt keeps the title and passcode");
-
-    // The passcode is case-insensitive; hex codes get typed lowercase a lot.
-    await page.fill("#host-code", HOST_CODE.toLowerCase());
     await Promise.all([
       page.waitForURL(/\/rooms\/[A-Z0-9]{6}$/),
       page.getByRole("button", { name: "Create room" }).click(),
@@ -188,7 +172,7 @@ async function main() {
     assert.match(code, /^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$/);
     await page.getByRole("heading", { name: ROOM_TITLE }).waitFor();
     const roomUrl = `${BASE}/rooms/${code}`;
-    log(`host code gates creation, room ${code} created`);
+    log(`room ${code} created without a passcode`);
 
     // ---- questions ----
     await page.fill("textarea[name=body]", Q1);

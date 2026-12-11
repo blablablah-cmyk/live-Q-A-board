@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  CODE_LENGTH,
-  generateCode,
-  hostCodesMatch,
-  normalizeCode,
-  timingSafeEqualStrings,
-} from "../lib/codes.ts";
+import { CODE_LENGTH, generateCode, normalizeCode } from "../lib/codes.ts";
 
 test("normalizeCode accepts what people type", () => {
   assert.equal(normalizeCode("abc123"), "ABC123");
@@ -46,21 +40,4 @@ test("generateCode rarely collides", () => {
   const seen = new Set();
   for (let i = 0; i < 2000; i++) seen.add(generateCode());
   assert.ok(seen.size > 1950, `expected mostly unique codes, got ${seen.size}`);
-});
-
-test("timingSafeEqualStrings compares exactly", () => {
-  assert.equal(timingSafeEqualStrings("teach-42", "teach-42"), true);
-  assert.equal(timingSafeEqualStrings("teach-42", "teach-43"), false);
-  assert.equal(timingSafeEqualStrings("teach-42", "teach-42 "), false);
-  assert.equal(timingSafeEqualStrings("", ""), true);
-  assert.equal(timingSafeEqualStrings("a", "ab"), false);
-});
-
-test("hostCodesMatch ignores case and surrounding whitespace", () => {
-  assert.equal(hostCodesMatch("6EB76E86", "6EB76E86"), true);
-  assert.equal(hostCodesMatch("6eb76e86", "6EB76E86"), true);
-  assert.equal(hostCodesMatch("  6Eb76E86  ", "6EB76E86"), true);
-  assert.equal(hostCodesMatch("6eb76e87", "6EB76E86"), false);
-  assert.equal(hostCodesMatch("", "6EB76E86"), false);
-  assert.equal(hostCodesMatch("6EB76E8", "6EB76E86"), false);
 });

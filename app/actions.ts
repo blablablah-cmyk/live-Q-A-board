@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { hostCodesMatch, normalizeCode } from "@/lib/codes";
+import { normalizeCode } from "@/lib/codes";
 import {
   addVote,
   getRoomByCode,
@@ -50,23 +50,6 @@ export async function createRoom(
 ): Promise<FormState> {
   const title = readText(formData, "title", MAX_TITLE);
   if (!title) return { error: "Add a room title." };
-
-  const hostCode = String(formData.get("hostCode") ?? "").trim();
-  const expected = process.env.HOST_CODE;
-
-  if (expected) {
-    if (!hostCodesMatch(hostCode, expected)) {
-      return {
-        error: "That teacher passcode is not correct. It is not the room code.",
-        title,
-      };
-    }
-  } else if (process.env.NODE_ENV === "production") {
-    return {
-      error: "Room creation is disabled until HOST_CODE is set on the server.",
-      title,
-    };
-  }
 
   const code = await insertRoom(title);
 
