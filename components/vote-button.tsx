@@ -90,14 +90,22 @@ function VoteSubmit({
       aria-label={`${pressed ? "Remove upvote" : "Upvote"}: ${body} (${count} ${
         count === 1 ? "vote" : "votes"
       })`}
-      className={`flex w-12 flex-col items-center rounded-lg border py-1 text-sm transition-colors disabled:opacity-60 ${
+      className={`flex h-12 w-12 flex-col items-center justify-center gap-1 border transition-colors disabled:opacity-60 sm:h-14 sm:w-14 ${
         pressed
-          ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
-          : "border-black/10 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+          ? "border-accent bg-accent text-ink hover:border-accent-deep hover:bg-accent-deep"
+          : "border-white/25 text-white hover:border-accent hover:text-accent"
       }`}
     >
-      <span aria-hidden="true">▲</span>
-      <span className="font-medium">{count}</span>
+      <svg
+        viewBox="0 0 12 8"
+        aria-hidden="true"
+        className="h-2.5 w-3.5 fill-current"
+      >
+        <path d="M6 0 12 8H0Z" />
+      </svg>
+      <span className="font-mono text-sm leading-none tabular-nums">
+        {count}
+      </span>
     </button>
   );
 }

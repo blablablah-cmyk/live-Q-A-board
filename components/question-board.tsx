@@ -98,20 +98,22 @@ export function QuestionBoard({
       ? "Question posted."
       : "";
 
+  const countLabel = `${items.length} ${
+    items.length === 1 ? "question" : "questions"
+  }`;
+
   return (
     <>
-      <p className="mt-1 text-sm text-zinc-500">
-        {items.length} {items.length === 1 ? "question" : "questions"} · updates
-        every few seconds
-      </p>
-
       <form
         action={formAction}
         aria-busy={pending || undefined}
-        className="mt-8 flex flex-col gap-2"
+        className="mt-10 border border-white/20 transition-colors focus-within:border-accent"
       >
         <input type="hidden" name="code" value={code} />
-        <label htmlFor="question-body" className="sr-only">
+        <label
+          htmlFor="question-body"
+          className="block px-4 pt-3 text-[0.6875rem] font-medium tracking-[0.16em] text-white/55 uppercase"
+        >
           Your question
         </label>
         <textarea
@@ -122,19 +124,22 @@ export function QuestionBoard({
           rows={3}
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder="Ask a question…"
+          placeholder="What should the class dig into?"
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "question-error" : undefined}
-          className="w-full resize-y rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-black/30 dark:border-white/15 dark:bg-white/5 dark:focus:border-white/40"
+          className="block min-h-26 w-full resize-none bg-transparent px-4 pt-2 pb-3 text-base leading-7 text-paper outline-none sm:resize-y"
         />
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-xs text-zinc-500">
-            Anonymous · max 280 characters
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 px-4 py-3">
+          <span
+            aria-hidden="true"
+            className="font-mono text-[0.6875rem] tracking-[0.1em] text-white/50 tabular-nums"
+          >
+            {body.length}/280 · Anonymous
           </span>
           <button
             type="submit"
             disabled={pending}
-            className="min-w-[7.5rem] rounded-lg bg-foreground px-4 py-2 text-center text-sm font-medium text-background disabled:opacity-60"
+            className="inline-flex h-11 w-full items-center justify-center bg-accent px-6 text-xs font-semibold tracking-[0.16em] text-ink uppercase transition-colors hover:bg-accent-deep disabled:opacity-60 sm:w-auto sm:min-w-40"
           >
             {pending ? "Posting…" : "Post question"}
           </button>
@@ -143,8 +148,12 @@ export function QuestionBoard({
           <p
             id="question-error"
             role="alert"
-            className="text-sm text-red-600 dark:text-red-400"
+            className="flex items-start gap-2.5 border-t border-accent/40 px-4 py-3 text-sm leading-6 text-accent"
           >
+            <span
+              aria-hidden="true"
+              className="mt-2.5 block h-2 w-2 shrink-0 bg-accent"
+            />
             {state.error}
           </p>
         ) : null}
@@ -155,22 +164,38 @@ export function QuestionBoard({
         {status}
       </p>
 
+      <div className="mt-12 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-white/20 pb-3">
+        <h2 className="text-[0.6875rem] font-medium tracking-[0.18em] text-white/60 uppercase">
+          Board
+        </h2>
+        <p className="font-mono text-[0.6875rem] tracking-[0.1em] text-white/50 uppercase">
+          {countLabel} · highest votes first
+        </p>
+      </div>
+
       {items.length === 0 ? (
-        <p className="mt-10 text-sm text-zinc-500">
-          No questions yet — be the first.
+        <p className="mt-10 max-w-[26ch] text-pretty text-2xl leading-[1.25] tracking-[-0.02em] text-white/65 sm:text-3xl">
+          Nothing asked yet.{" "}
+          <span className="text-white">Ask the first question.</span>
         </p>
       ) : (
-        <ol className="mt-10 space-y-3">
-          {items.map((question) => (
+        <ol>
+          {items.map((question, index) => (
             <li
               key={question.id}
               aria-busy={question.pending || undefined}
-              className={`flex items-start gap-3 rounded-xl border border-black/10 p-3 dark:border-white/15 ${
+              className={`grid grid-cols-[1.75rem_3rem_minmax(0,1fr)] items-start gap-3 border-b border-white/15 py-4 transition-colors hover:bg-white/[0.025] sm:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] sm:gap-5 sm:py-5 ${
                 question.pending ? "opacity-60" : ""
               }`}
             >
+              <span
+                aria-hidden="true"
+                className="pt-1.5 font-mono text-[0.6875rem] text-white/50 tabular-nums"
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
               {question.pending ? (
-                <span className="w-12 shrink-0 rounded-lg border border-dashed border-black/15 py-2 text-center text-[10px] leading-tight text-zinc-500 dark:border-white/20">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-dashed border-white/25 text-[0.625rem] leading-none text-white/55 sm:h-14 sm:w-14">
                   Sending
                 </span>
               ) : (
@@ -182,7 +207,7 @@ export function QuestionBoard({
                   voted={question.voted}
                 />
               )}
-              <p className="min-w-0 flex-1 text-sm leading-6 whitespace-pre-wrap">
+              <p className="min-w-0 pt-0.5 text-base leading-7 break-words whitespace-pre-wrap text-white/90 sm:pt-1 sm:text-[1.0625rem]">
                 {question.body}
               </p>
             </li>
