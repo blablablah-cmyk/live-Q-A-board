@@ -141,8 +141,8 @@ for the production domain) so the room codes actually work.
 > was idle, open the dashboard and unpause it before the demo.
 
 ## Version history
-
-- **v1.0.1 — Stable** (current): optimistic posting and voting, pending
+- **v1.0.2 — Stable** (current): major user interface and user experience overhaul.
+- **v1.0.1 — Stable** : optimistic posting and voting, pending
   states, duplicate-click protection, inline failure recovery, accessibility
   status announcements, and expanded regression coverage.
 - **v1.0.0**: join by room code, open room creation, one vote per anonymous
