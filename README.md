@@ -1,8 +1,33 @@
 # Classroom Q&A
 
+**v1.0.1 — Stable**
+
 A Sildo-style live Q&A board: students join a room with a short code, ask
 questions anonymously, and upvote the ones they want answered. Built with the
 Next.js App Router, Supabase, and Server Actions.
+
+## Features
+
+- **Join by code.** Six-character, case-insensitive codes; `abc-123`,
+  `ABC 123`, and `ABC123` all work. No account, no app, no personal data.
+- **Open room creation.** Anyone can start a room with just a title and share
+  its code or direct link. No public room list — the code is the entry point.
+- **Anonymous questions.** Up to 280 characters, posted straight to the board.
+- **One vote per session.** Stored in the database as one row per
+  `(question, session)`, so the primary key enforces it; click again to unvote.
+- **Instant feedback.** Questions and votes render optimistically, with
+  duplicate-click protection and automatic rollback if a write fails.
+- **Live board.** Other viewers' questions and votes appear within about five
+  seconds, no refresh needed.
+- **Accessible interactions.** Labelled controls, `aria-pressed` vote state,
+  `aria-busy` and polite live-region status updates, and form errors tied to
+  their fields.
+- **Readable codes.** No look-alike characters (`0/O/1/I/L/U`); older hex room
+  codes still join through normalization.
+- **Safe by default.** The Supabase secret key stays server-only, RLS is on
+  with no public policies, and no IP addresses are stored.
+
+## Project layout
 
 - `app/page.tsx` — join a room by code, plus a collapsed create form
 - `components/join-form.tsx`, `components/create-room-form.tsx` — inline
@@ -114,3 +139,11 @@ for the production domain) so the room codes actually work.
 
 > Free Supabase projects pause after 7 days without activity. If the project
 > was idle, open the dashboard and unpause it before the demo.
+
+## Version history
+
+- **v1.0.1 — Stable** (current): optimistic posting and voting, pending
+  states, duplicate-click protection, inline failure recovery, accessibility
+  status announcements, and expanded regression coverage.
+- **v1.0.0**: join by room code, open room creation, one vote per anonymous
+  session, unvote, readable room codes, and live polling.
