@@ -7,7 +7,10 @@ Next.js App Router, Supabase, and Server Actions.
 - `app/page.tsx` — join a room by code, plus a collapsed create form
 - `components/join-form.tsx`, `components/create-room-form.tsx` — inline
   errors via `useActionState`
-- `app/rooms/[code]/page.tsx` — dynamic room route and vote buttons
+- `app/rooms/[code]/page.tsx` — dynamic room route, data loading, partial
+  prerender
+- `components/question-board.tsx` — composer, pending state, optimistic list
+- `components/vote-button.tsx` — optimistic vote toggle per question
 - `app/actions.ts` — `joinRoom`, `createRoom`, `submitQuestion`,
   `upvoteQuestion`
 - `lib/data.ts` — Supabase queries and the vote RPCs
@@ -33,6 +36,14 @@ primary key — not application logic — blocks a second upvote. `add_vote` and
 `remove_vote` update the counter in a single transaction and are idempotent,
 so double clicks and stale tabs cannot push the count the wrong way. Clicking
 an active button removes your own vote.
+
+**Instant feedback.** Questions and votes render optimistically: a posted
+question appears immediately in a faded "Sending" row, and a vote flips before
+the server replies. The buttons disable while the request is in flight, so an
+impatient second click cannot post twice or toggle a vote back off. If the
+server rejects the change, the optimistic entry reverts and the text is kept,
+so nothing typed is lost. Status changes are announced through a polite live
+region rather than only shown visually.
 
 Clearing cookies or using a private window starts a new anonymous session and
 therefore allows another vote. That is the accepted trade-off for anonymous
@@ -86,7 +97,8 @@ npm run test:e2e
 
 `test:e2e` reads `.env.local`, uses the Chromium that Playwright already
 downloaded (or set `CHROMIUM_PATH`), and deletes the rooms it creates. It
-covers joining, room creation, question posting, add/remove votes across two
+covers joining, room creation, question posting, pending and optimistic states,
+duplicate-click protection, failed-post rollback, add/remove votes across two
 sessions, polling, legacy hex rooms, cookie flags, and counter/vote-row
 consistency.
 

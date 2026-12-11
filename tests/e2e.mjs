@@ -121,6 +121,54 @@ async function waitForVote(page, body, pressed, count, timeout = 20000) {
   );
 }
 
+async function waitForQuestion(page, body, pending, timeout = 20000) {
+  await page.waitForFunction(
+    ({ body, pending }) => {
+      const item = Array.from(document.querySelectorAll("li")).find((element) =>
+        element.textContent?.includes(body),
+      );
+      if (!item) return false;
+      const isPending = (item.textContent ?? "").includes("Sending");
+      return isPending === pending;
+    },
+    { body, pending },
+    { timeout },
+  );
+}
+
+function composer(page) {
+  return page
+    .locator("form")
+    .filter({ has: page.locator("textarea[name=body]") });
+}
+
+function composerButton(page) {
+  return composer(page).locator("button[type=submit]");
+}
+
+async function seedRoom(title) {
+  const alphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = Array.from(
+      { length: 6 },
+      () => alphabet[Math.floor(Math.random() * alphabet.length)],
+    ).join("");
+
+    const existing = await supabase(`rooms?code=eq.${code}&select=code`);
+    if (existing.length > 0) continue;
+
+    await supabase("rooms", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ code, title }),
+    });
+    return code;
+  }
+
+  throw new Error("Could not seed a room");
+}
+
+
 async function main() {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     throw new Error(
@@ -177,11 +225,119 @@ async function main() {
     // ---- questions ----
     await page.fill("textarea[name=body]", Q1);
     await page.getByRole("button", { name: "Post question" }).click();
-    await page.getByText(Q1).waitFor();
+    await page.locator("li", { hasText: Q1 }).waitFor();
     await page.fill("textarea[name=body]", Q2);
     await page.getByRole("button", { name: "Post question" }).click();
-    await page.getByText(Q2).waitFor();
+    await page.locator("li", { hasText: Q2 }).waitFor();
     log("questions appear immediately after posting");
+
+    // ---- posting shows pending feedback and an optimistic row ----
+    const slowAction = async (route) => {
+      if (route.request().method() === "POST") {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+      await route.continue();
+    };
+    await page.route(roomUrl, slowAction);
+
+    const Q3 = `Third question ${runId}`;
+    await page.fill("textarea[name=body]", Q3);
+    await composerButton(page).click();
+
+    const posting = page.getByRole("button", { name: "Posting…" });
+    await posting.waitFor({ timeout: 5000 });
+    assert.equal(await posting.isDisabled(), true);
+    assert.equal(await composer(page).getAttribute("aria-busy"), "true");
+    assert.equal(
+      await page.getByRole("status").innerText(),
+      "Posting your question…",
+    );
+
+    const optimisticRow = page.locator("li", { hasText: Q3 });
+    await optimisticRow.waitFor({ timeout: 5000 });
+    assert.match(await optimisticRow.innerText(), /Sending/);
+    assert.equal(await optimisticRow.getAttribute("aria-busy"), "true");
+    assert.equal(
+      await optimisticRow.locator("button[aria-pressed]").count(),
+      0,
+      "a pending question has no vote button",
+    );
+    log("posting shows Posting…, aria-busy, and an optimistic Sending row");
+
+    await composerButton(page).filter({ hasText: "Post question" }).waitFor({
+      timeout: 15000,
+    });
+    await waitForQuestion(page, Q3, false);
+    assert.equal(await page.inputValue("textarea[name=body]"), "");
+    assert.equal(
+      await page.getByRole("status").innerText(),
+      "Question posted.",
+    );
+    assert.equal(await page.locator("li", { hasText: Q3 }).count(), 1);
+    log("the optimistic row becomes a real question and the composer clears");
+
+    // ---- voting flips optimistically too ----
+    await voteButton(page, Q3).click();
+    await page.waitForFunction((body) => {
+      const item = Array.from(document.querySelectorAll("li")).find((element) =>
+        element.textContent?.includes(body),
+      );
+      const button = item?.querySelector("button[aria-pressed]");
+      return (
+        button?.getAttribute("aria-pressed") === "true" &&
+        (button.textContent ?? "").includes("1")
+      );
+    }, Q3);
+
+    // A second click while the first vote is in flight must not undo it.
+    await voteButton(page, Q3).click({ force: true }).catch(() => {});
+    await waitForVote(page, Q3, true, 1);
+    log("a vote flips instantly and a double click cannot undo it");
+
+    // ---- a double click cannot queue a second post ----
+    const Q4 = `Fourth question ${runId}`;
+    await page.fill("textarea[name=body]", Q4);
+    await composerButton(page).click();
+    await page.waitForTimeout(300);
+    assert.equal(await composerButton(page).isDisabled(), true);
+    await composerButton(page).click({ force: true }).catch(() => {});
+    await composerButton(page).filter({ hasText: "Post question" }).waitFor({
+      timeout: 15000,
+    });
+    await waitForQuestion(page, Q4, false);
+    assert.equal(
+      await page.locator("li", { hasText: Q4 }).count(),
+      1,
+      "one click produces exactly one question",
+    );
+    log("the disabled composer blocks duplicate posts");
+
+    await page.unroute(roomUrl, slowAction);
+
+    // ---- a poll during a slow post leaves the optimistic row in place ----
+    const slowPoll = async (route) => {
+      if (route.request().method() === "POST") {
+        await new Promise((resolve) => setTimeout(resolve, 6500));
+      }
+      await route.continue();
+    };
+    await page.route(roomUrl, slowPoll);
+
+    const Q5 = `Slow question ${runId}`;
+    await page.fill("textarea[name=body]", Q5);
+    await composerButton(page).click();
+    await waitForQuestion(page, Q5, true);
+
+    // LiveRefresh fires every 5s; the optimistic row must survive it.
+    await page.waitForTimeout(5500);
+    await waitForQuestion(page, Q5, true, 2000);
+    assert.equal(await page.locator("li", { hasText: Q5 }).count(), 1);
+
+    await waitForQuestion(page, Q5, false, 20000);
+    assert.equal(await page.locator("li", { hasText: Q5 }).count(), 1);
+    log("an optimistic question survives a polling refresh");
+
+    await page.unroute(roomUrl, slowPoll);
 
     // ---- vote add / remove / add ----
     await waitForVote(page, Q1, false, 0);
@@ -270,6 +426,30 @@ async function main() {
       /404|could not be found/i,
     );
     log("unknown room URL renders the not-found UI");
+
+    // ---- a failed post reverts the optimistic row and keeps the text ----
+    const errorCode = await seedRoom(`Error room ${runId}`);
+    createdRooms.push(errorCode);
+    await page.goto(`${BASE}/rooms/${errorCode}`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: `Error room ${runId}` }).waitFor();
+
+    // Remove the room behind the page, so the next submit fails server-side.
+    await deleteRoom(errorCode);
+    const doomed = `Doomed question ${runId}`;
+    await page.fill("textarea[name=body]", doomed);
+    await composerButton(page).click();
+
+    await page
+      .getByRole("alert")
+      .filter({ hasText: /no longer exists|Could not post/ })
+      .waitFor();
+    await page.waitForFunction((body) => {
+      return !Array.from(document.querySelectorAll("li")).some((element) =>
+        element.textContent?.includes(body),
+      );
+    }, doomed);
+    assert.equal(await page.inputValue("textarea[name=body]"), doomed);
+    log("a failed post reverts the optimistic row and preserves the text");
 
     // ---- counters agree with the votes table ----
     const [room] = await supabase(
