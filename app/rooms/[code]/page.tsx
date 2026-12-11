@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { submitQuestion, upvoteQuestion } from "@/app/actions";
-import { getRoomByCode, listQuestions } from "@/lib/data";
+import { getRoomByCode, listQuestions, listVotedQuestionIds } from "@/lib/data";
+import { readVoterToken } from "@/lib/voter";
 import { LiveRefresh } from "@/components/live-refresh";
 
 export default function Page({
@@ -36,7 +37,11 @@ async function Board({ params }: { params: Promise<{ code: string }> }) {
 
   if (!room) notFound();
 
-  const questions = await listQuestions(room.id);
+  const voterToken = await readVoterToken();
+  const [questions, votedIds] = await Promise.all([
+    listQuestions(room.id),
+    listVotedQuestionIds(room.id, voterToken),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
@@ -44,7 +49,7 @@ async function Board({ params }: { params: Promise<{ code: string }> }) {
 
       <div className="flex items-center justify-between gap-4">
         <Link href="/" className="text-xs text-zinc-500 hover:underline">
-          ← All rooms
+          ← Join another room
         </Link>
         <span className="rounded-md bg-black/5 px-2 py-1 font-mono text-xs dark:bg-white/10">
           {room.code}
@@ -88,32 +93,46 @@ async function Board({ params }: { params: Promise<{ code: string }> }) {
         </p>
       ) : (
         <ol className="mt-10 space-y-3">
-          {questions.map((question) => (
-            <li
-              key={question.id}
-              className="flex items-start gap-3 rounded-xl border border-black/10 p-3 dark:border-white/15"
-            >
-              <form action={upvoteQuestion}>
-                <input type="hidden" name="code" value={room.code} />
-                <input
-                  type="hidden"
-                  name="questionId"
-                  value={question.id}
-                />
-                <button
-                  type="submit"
-                  aria-label={`Upvote: ${question.body}`}
-                  className="flex w-12 flex-col items-center rounded-lg border border-black/10 py-1 text-sm hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-                >
-                  <span aria-hidden="true">▲</span>
-                  <span className="font-medium">{question.upvotes}</span>
-                </button>
-              </form>
-              <p className="min-w-0 flex-1 text-sm leading-6 whitespace-pre-wrap">
-                {question.body}
-              </p>
-            </li>
-          ))}
+          {questions.map((question) => {
+            const voted = votedIds.has(question.id);
+
+            return (
+              <li
+                key={question.id}
+                className="flex items-start gap-3 rounded-xl border border-black/10 p-3 dark:border-white/15"
+              >
+                <form action={upvoteQuestion}>
+                  <input type="hidden" name="code" value={room.code} />
+                  <input
+                    type="hidden"
+                    name="questionId"
+                    value={question.id}
+                  />
+                  <input
+                    type="hidden"
+                    name="intent"
+                    value={voted ? "remove" : "add"}
+                  />
+                  <button
+                    type="submit"
+                    aria-pressed={voted}
+                    aria-label={`${voted ? "Remove upvote" : "Upvote"}: ${question.body}`}
+                    className={`flex w-12 flex-col items-center rounded-lg border py-1 text-sm transition-colors ${
+                      voted
+                        ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
+                        : "border-black/10 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    <span aria-hidden="true">▲</span>
+                    <span className="font-medium">{question.upvotes}</span>
+                  </button>
+                </form>
+                <p className="min-w-0 flex-1 text-sm leading-6 whitespace-pre-wrap">
+                  {question.body}
+                </p>
+              </li>
+            );
+          })}
         </ol>
       )}
     </main>
