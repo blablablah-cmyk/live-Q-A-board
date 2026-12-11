@@ -1,6 +1,6 @@
 # Classroom Q&A
 
-**v1.0.1 — Stable**
+**v1.0.2 — Stable**
 
 A Sildo-style live Q&A board: students join a room with a short code, ask
 questions anonymously, and upvote the ones they want answered. Built with the
